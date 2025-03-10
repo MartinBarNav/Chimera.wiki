@@ -1,0 +1,12 @@
+### An Overview
+Chimera is a modding API that allows users to create modified APKs for the game Cell Lab using java rather than smali patching. It does this by abstracting away smali through the use of hooks which are patched-in at compile-time and invoke methods written in java. It can be thought of as 'outsourcing' patch logic to java.
+
+## How does it work?
+The magic behind Chimera is mostly an abuse of java reflections and some compiler trickery. The core concept of the API is rather simple, it uses smali patches, mostly `invoke-static` instructions, to invoke methods which do not exist yet but will exist by the time the APK compiles. This is all automated and the user's role is simply writing the java logic for those methods. 
+
+Of course, Chimera is very flexible, you do not have to write logic for **EVERY** event in the game. In the scenario that your mod does not implement a given hook, the API makes sure vanilla behavior is kept. This is done by having smali hooks invoke methods whose job it is to search for mod implementations of a given hook and abstract away obfuscated game classes, fields and methods.
+
+For example, when the challenges screen loads, the game is patched in such a way that it `invokes-static` a method called `unlockChallengesHook(int challengeID)`. This method determines whether a given `challengeID` is unlocked by returning `true` or `false`. Chimera then goes through a list of all installed mods which it builds at compile time automatically, and it checks to see if any mods make use of this hook and if they do, it simply invokes it and passes the challengeID that the game gave it. If the mod implementation returns false, then vanilla behavior is kept. If true, then the given challenge is considered unlocked.
+
+That is a very rudimentary example. There is no wrapping going on, rather, an integer is simply passed from the game's patched logic to the a modded hook. But what about a case where a game object needs to be toyed with? In that case, instead of passing a direct reference of the object to the mod, which would be rather useless to most people due to obfuscation, Chimera uses a so-called `Accessor`. Named that way because it provides a way to access game objects, fields and methods without a direct reference. Using this accessor, or phony game object, the modder can interact with the API to get it to modify field values or invoke object methods related to the accessor in question.
+
